@@ -1098,18 +1098,18 @@ if(window.two_load_delayed_iframe!==undefined){window.two_delayed_loading_iframe
   ready(function(){
     var btn=document.getElementById('eb-i18n-btn'); if(!btn) return;
     if(document.getElementById('eb-i18n-hint')) return;
-    try{ if(sessionStorage.getItem('ebI18nHint')==='1') return; sessionStorage.setItem('ebI18nHint','1'); }catch(e){}
+    try{ if(localStorage.getItem('ebI18nDismissed')==='1') return; }catch(e){}
     var zh=/[?&]lang=zh/.test(location.search)||btn.classList.contains('zh');
     var el=document.createElement('div');
     el.id='eb-i18n-hint';
     el.innerHTML=zh ? '✅ 已顯示<b>中文版</b>，撳右下角可切回 English'
                     : '🌐 撳右下角 <b>「中文」</b> 睇全站中文版';
     document.body.appendChild(el);
-    var hide=function(){ el.style.transition='opacity .35s'; el.style.opacity='0';
+    var hide=function(){ try{ localStorage.setItem('ebI18nDismissed','1'); }catch(e){}
+      el.style.transition='opacity .35s'; el.style.opacity='0';
       setTimeout(function(){ el.remove(); },400); };
     el.addEventListener('click',hide);
     btn.addEventListener('click',hide,true);
-    setTimeout(hide,9000);
   });
 })();
 </script>
