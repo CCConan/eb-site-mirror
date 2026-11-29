@@ -1,0 +1,43 @@
+.elementor-6656 .elementor-element.elementor-element-b663bcd{transition:background 0.3s, border 0.3s, border-radius 0.3s, box-shadow 0.3s;padding:60px 0px 60px 0px;}.elementor-6656 .elementor-element.elementor-element-b663bcd > .elementor-background-overlay{transition:background 0.3s, border-radius 0.3s, opacity 0.3s;}.elementor-bc-flex-widget .elementor-6656 .elementor-element.elementor-element-367b2f8.elementor-column .elementor-widget-wrap{align-items:flex-start;}.elementor-6656 .elementor-element.elementor-element-367b2f8.elementor-column.elementor-element[data-element_type="column"] > .elementor-widget-wrap.elementor-element-populated{align-content:flex-start;align-items:flex-start;}.elementor-6656 .elementor-element.elementor-element-367b2f8 > .elementor-element-populated{border-style:none;margin:15px 15px 15px 15px;--e-column-margin-right:15px;--e-column-margin-left:15px;}.elementor-6656 .elementor-element.elementor-element-952d07f > .elementor-widget-container{padding:0px 0px 0px 45px;}.elementor-6656 .elementor-element.elementor-element-952d07f .elementor-heading-title{font-family:"Avenir black", Helvetica, Arial,Sans-serif;font-size:28px;font-weight:700;line-height:1.3em;letter-spacing:0px;color:var( --e-global-color-e24e8d2 );}.elementor-6656 .elementor-element.elementor-element-3fe2156 > .elementor-widget-container{margin:0px 0px 0px 0px;padding:0px 0px 0px 0px;}@media(max-width:767px){.elementor-6656 .elementor-element.elementor-element-952d07f > .elementor-widget-container{padding:0px 0px 0px 0px;}.elementor-6656 .elementor-element.elementor-element-952d07f{text-align:center;}.elementor-6656 .elementor-element.elementor-element-952d07f .elementor-heading-title{font-size:26px;}}@media(max-width:1024px) and (min-width:768px){.elementor-6656 .elementor-element.elementor-element-367b2f8{width:50%;}}/* Start Custom Fonts CSS */@font-face {
+	font-family: 'Avenir black';
+	font-style: normal;
+	font-weight: bold;
+	font-display: auto;
+	src: url('https://ebenterprise.co/wp-content/uploads/2024/05/AvenirLTStd-Black.woff') format('woff');
+}
+@font-face {
+	font-family: 'Avenir black';
+	font-style: normal;
+	font-weight: 900;
+	font-display: auto;
+	src: url('https://ebenterprise.co/wp-content/uploads/2024/05/Avenir-LT-Std-95-Black.woff') format('woff');
+}
+@font-face {
+	font-family: 'Avenir black';
+	font-style: normal;
+	font-weight: 600;
+	font-display: auto;
+	src: url('https://ebenterprise.co/wp-content/uploads/2024/05/Avenir-LT-Std-65-Medium.woff') format('woff');
+}
+@font-face {
+	font-family: 'Avenir black';
+	font-style: normal;
+	font-weight: 500;
+	font-display: auto;
+	src: url('https://ebenterprise.co/wp-content/uploads/2024/05/Avenir-LT-Std-55-Roman.woff') format('woff');
+}
+@font-face {
+	font-family: 'Avenir black';
+	font-style: normal;
+	font-weight: 400;
+	font-display: auto;
+	src: url('https://ebenterprise.co/wp-content/uploads/2024/05/Avenir-LT-Std-45-Book.woff') format('woff');
+}
+@font-face {
+	font-family: 'Avenir black';
+	font-style: normal;
+	font-weight: 300;
+	font-display: auto;
+	src: url('https://ebenterprise.co/wp-content/uploads/2024/05/Avenir-LT-Std-35-Light.woff') format('woff');
+}
+/* End Custom Fonts CSS */

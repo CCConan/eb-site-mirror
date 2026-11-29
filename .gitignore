@@ -1,0 +1,8 @@
+# 只保留網站本身：頁面 + 資產 + 必要檔案
+_qa/
+_i18n/
+*.py
+*.log
+*.json
+*.command
+.DS_Store
