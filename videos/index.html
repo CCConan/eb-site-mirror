@@ -1206,126 +1206,103 @@ var e="script#wp-emoji-settings",t=document.querySelector(e);if(!(t instanceof H
 <script>
 (function(){
   var D = {};
-  try { D = JSON.parse(document.getElementById('eb-i18n-data').textContent || '{}'); } catch(e) { console.warn('i18n data error', e); }
-  var ATTRS = ['alt','title','placeholder','aria-label'];
-  var SKIP = {SCRIPT:1,STYLE:1,NOSCRIPT:1,CODE:1,PRE:1,TEXTAREA:1};
-  var nodeOrig = new WeakMap();     // text node -> 原文
-  var elxOrig  = new WeakMap();     // element -> 原 innerHTML
-  var elxDone  = new WeakSet();     // 已做過元素層替換
-  var attrOrig = new WeakMap();     // element -> {attr: 原文}
-  var busy = false;
-  function norm(s){ return (s||'').replace(/\s+/g,' ').trim(); }
-  function hasZh(){ for (var k in D) { if (/[\u4e00-\u9fff]/.test(D[k]||'')) return true; } return false; }
-
-  function translate(lang){
-    if (busy) return;
-    busy = true;
-    try {
-      var zh = (lang === 'zh');
-
-      // ---- 1. 元素層：抓被拆成多個 span 的標題／按鈕 ----
-      var cand = document.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,span,figcaption,label');
-      for (var i = 0; i < cand.length; i++) {
-        var el = cand[i];
-        if (el.closest('#eb-i18n-btn,#eb-i18n-note')) continue;
-        var tx = el.textContent;
-        if (!tx || !norm(tx)) continue;
-        if (!zh) {
-          if (elxDone.has(el) && elxOrig.has(el)) { el.innerHTML = elxOrig.get(el); elxDone.delete(el); }
-          continue;
-        }
-        if (elxDone.has(el)) continue;
-        var t = D[norm(tx)];
-        if (t) { elxOrig.set(el, el.innerHTML); el.textContent = t; elxDone.add(el); }
-      }
-
-      // ---- 2. 節點層：逐個文字節點 ----
-      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode: function(n){
-          if (!n.nodeValue || !norm(n.nodeValue)) return NodeFilter.FILTER_REJECT;
-          var p = n.parentNode;
-          while (p && p.nodeType === 1) {
-            if (p.id === 'eb-i18n-btn' || p.id === 'eb-i18n-note') return NodeFilter.FILTER_REJECT;
-            if (SKIP[p.tagName]) return NodeFilter.FILTER_REJECT;
-            p = p.parentNode;
-          }
-          return NodeFilter.FILTER_ACCEPT;
-        }
-      }, false);
-      var n;
-      while ((n = w.nextNode())) {
-        if (!nodeOrig.has(n)) nodeOrig.set(n, n.nodeValue);
-        var raw = nodeOrig.get(n);
-        var key = norm(raw);
-        var tr = D[key];
-        var want = (zh && tr) ? tr : raw;
-        if (want !== n.nodeValue) {
-          var lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
-          n.nodeValue = (zh && tr) ? (lead + tr + trail) : raw;
-        }
-      }
-
-      // ---- 3. 屬性層：alt / title / placeholder / aria-label ----
-      var els = document.body.querySelectorAll('[alt],[title],[placeholder],[aria-label]');
-      for (var j = 0; j < els.length; j++) {
-        var e2 = els[j];
-        if (!attrOrig.has(e2)) {
-          var o = {};
-          for (var a = 0; a < ATTRS.length; a++) { if (e2.hasAttribute(ATTRS[a])) o[ATTRS[a]] = e2.getAttribute(ATTRS[a]); }
-          attrOrig.set(e2, o);
-        }
-        var orig = attrOrig.get(e2), at;
-        for (at in orig) {
-          var t3 = D[norm(orig[at])];
-          var v = (zh && t3) ? t3 : orig[at];
-          if (e2.getAttribute(at) !== v) e2.setAttribute(at, v);
-        }
-      }
-
-      // ---- 4. 圖片語言版本（含英文字的產品分類圖）----
-      var sws = document.body.querySelectorAll('[data-eb-zh]');
-      for (var k = 0; k < sws.length; k++) {
-        var sw = sws[k];
-        var wantSrc = zh ? sw.getAttribute('data-eb-zh') : sw.getAttribute('data-eb-en');
-        if (wantSrc && sw.getAttribute('src') !== wantSrc) sw.setAttribute('src', wantSrc);
-        var dsEn = sw.getAttribute('data-eb-en-ds'), dsZh = sw.getAttribute('data-eb-zh-ds');
-        if (dsEn && sw.hasAttribute('data-src')) {
-          var wantDs = zh ? dsZh : dsEn;
-          if (sw.getAttribute('data-src') !== wantDs) sw.setAttribute('data-src', wantDs);
-        }
-      }
-
-      document.documentElement.setAttribute('lang', zh ? 'zh-Hant' : 'en');
-      var b = document.getElementById('eb-i18n-btn'), lb = document.getElementById('eb-i18n-label');
-      if (b) b.classList.toggle('zh', zh);
-      if (lb) lb.textContent = zh ? 'English' : '中文';
-    } finally { busy = false; }
-  }
-
+  try { D = JSON.parse(document.getElementById('eb-i18n-data').textContent || '{}'); } catch(e) {}
   var lang = 'en';
   try { lang = localStorage.getItem('eb_mirror_lang') || 'en'; } catch(e) {}
-  if (/[?&]lang=zh/.test(location.search)) lang = 'zh';
-  if (/[?&]lang=en/.test(location.search)) lang = 'en';
+  try { var qp = new URLSearchParams(location.search).get('lang'); if (qp === 'zh' || qp === 'en') lang = qp; } catch(e) {}
 
-  if (!hasZh()) {
+  var origText = new WeakMap();   // text node -> 原文
+  var origAttr = new Map();       // element -> {attr: 原值}
+  var busy = false;
+
+  function norm(s){ return (s || '').replace(/\s+/g, ' ').trim(); }
+  function has(k){ return Object.prototype.hasOwnProperty.call(D, k); }
+  function skipNode(n){
+    var p = n.parentElement; if (!p) return true;
+    var t = p.tagName;
+    if (t === 'SCRIPT' || t === 'STYLE' || t === 'NOSCRIPT' || t === 'TEXTAREA' || t === 'CODE') return true;
+    if (p.closest('#eb-i18n-btn,#eb-i18n-note,#eb-i18n-hint')) return true;
+    if (p.closest('[data-eb-zh]')) return true;
+    return false;
+  }
+  function walkText(fn){
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n; while ((n = w.nextNode())) { if (!skipNode(n)) fn(n); }
+  }
+  function applyText(){
+    walkText(function(n){
+      var raw = n.nodeValue, key = norm(raw);
+      if (!key || !has(key)) return;
+      if (!origText.has(n)) origText.set(n, raw);
+      var lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
+      var val = lead + D[key] + trail;
+      if (n.nodeValue !== val) n.nodeValue = val;
+    });
+  }
+  function restoreText(){
+    walkText(function(n){
+      if (origText.has(n)) { var o = origText.get(n); if (n.nodeValue !== o) n.nodeValue = o; }
+    });
+  }
+  function applyAttrs(){
+    document.querySelectorAll('[alt],[title],[placeholder],[aria-label]').forEach(function(el){
+      if (el.closest('#eb-i18n-btn,#eb-i18n-note,#eb-i18n-hint')) return;
+      ['alt','title','placeholder','aria-label'].forEach(function(a){
+        var v = el.getAttribute(a); if (!v) return;
+        var key = norm(v); if (!has(key)) return;
+        var store = origAttr.get(el) || {};
+        if (!(a in store)) { store[a] = v; origAttr.set(el, store); }
+        el.setAttribute(a, D[key]);
+      });
+    });
+  }
+  function restoreAttrs(){
+    origAttr.forEach(function(store, el){
+      Object.keys(store).forEach(function(a){ el.setAttribute(a, store[a]); });
+    });
+  }
+  function swapSpans(){
+    document.querySelectorAll('[data-eb-zh]').forEach(function(sw){
+      var wantSrc = (lang === 'zh') ? sw.getAttribute('data-eb-zh') : (sw.getAttribute('data-eb-en') || '');
+      if (sw.tagName === 'IMG') {
+        if (wantSrc && sw.getAttribute('src') !== wantSrc) sw.setAttribute('src', wantSrc);
+      } else {
+        var dsEn = sw.getAttribute('data-eb-en-ds'), dsZh = sw.getAttribute('data-eb-zh-ds');
+        if (dsEn !== null || dsZh !== null) {
+          var ds = (lang === 'zh') ? dsZh : dsEn;
+          if (ds !== null) sw.setAttribute('data-eb-en-ds', ds);
+        }
+      }
+    });
+  }
+  function translate(to){
+    if (busy) return;
+    busy = true;
+    lang = (to === 'zh') ? 'zh' : 'en';
+    if (lang === 'zh') { applyText(); applyAttrs(); }
+    else { restoreText(); restoreAttrs(); }
+    swapSpans();
+    document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-Hant' : 'en');
+    var lb = document.getElementById('eb-i18n-btn');
+    if (lb) lb.textContent = (lang === 'zh') ? 'English' : '中文';
     var note = document.getElementById('eb-i18n-note');
-    if (note) { note.style.display = 'block'; note.textContent = '此頁未收錄中文翻譯（可能係表格／嵌入內容），已保留英文原文。'; }
+    if (note) note.style.display = (lang === 'zh' && Object.keys(D).length === 0) ? 'block' : 'none';
+    busy = false;
   }
 
   translate(lang);
 
   var T;
-  function schedule(){ clearTimeout(T); T = setTimeout(function(){ translate(lang); }, 300); }
-  try { new MutationObserver(function(){ if (!busy) schedule(); }).observe(document.body, {childList:true, subtree:true, characterData:true}); } catch(e) {}
+  function schedule(){ clearTimeout(T); T = setTimeout(function(){ if (lang === 'zh') translate('zh'); }, 350); }
+  try { new MutationObserver(function(){ if (!busy) schedule(); }).observe(document.body, {childList:true, subtree:true}); } catch(e) {}
   window.addEventListener('load', function(){
     setTimeout(function(){ translate(lang); }, 300);
     setTimeout(function(){ translate(lang); }, 1500);
   });
-
   document.getElementById('eb-i18n-btn').addEventListener('click', function(){
-    lang = (lang === 'zh') ? 'en' : 'zh';
-    try { localStorage.setItem('eb_mirror_lang', lang); } catch(e) {}
-    translate(lang);
+    var next = (lang === 'zh') ? 'en' : 'zh';
+    try { localStorage.setItem('eb_mirror_lang', next); } catch(e) {}
+    translate(next);
   });
 })();
 </script>
